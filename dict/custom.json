@@ -1,0 +1,7 @@
+{
+  "_comment": "自定义汉化词典：这里的词条优先级高于内置词典，修改保存后自动热重载，无需重启反重力！",
+  "exact": {
+    "Antigravity": "Antigravity"
+  },
+  "patterns": []
+}
