@@ -6,11 +6,27 @@
 (function installAntigravityZhRuntime(globalObj) {
   'use strict';
 
-  const RUNTIME_VERSION = '1.0.0';
+  const RUNTIME_VERSION = '1.1.0';
   const PILL_HOST_ID = 'agy-zh-pill-host';
   const STORAGE_POS_KEY = '__agy_zh_pill_pos__';
   const STORAGE_ENABLED_KEY = '__agy_zh_enabled__';
-  const ATTRS_TO_TRANSLATE = ['placeholder', 'title', 'aria-label', 'data-tooltip'];
+  const ATTRS_TO_TRANSLATE = [
+    'placeholder',
+    'title',
+    'aria-label',
+    'aria-description',
+    'data-tooltip',
+  ];
+
+  function normalizeLookupText(str) {
+    return str
+      .replace(/\u00a0/g, ' ')
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201c\u201d]/g, '"')
+      .replace(/\u2026/g, '...')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
 
   const SKIP_TAGS = new Set([
     'SCRIPT',
@@ -60,7 +76,8 @@
     if (rawDict && rawDict.exact && typeof rawDict.exact === 'object') {
       for (const [k, v] of Object.entries(rawDict.exact)) {
         if (typeof k === 'string' && typeof v === 'string' && k.trim()) {
-          const key = k.trim();
+          const key = normalizeLookupText(k);
+          if (!key) continue;
           exact.set(key, v);
           const lower = key.toLowerCase();
           if (!exactLower.has(lower)) {
@@ -89,36 +106,69 @@
     return { exact, exactLower, patterns };
   }
 
+  function lookupExact(candidate, compiled) {
+    let translated = compiled.exact.get(candidate);
+    if (translated !== undefined) return translated;
+
+    if (candidate.length <= 160) {
+      // Safe case-insensitive fallback for multi-word UI strings, Title Case, or ALL CAPS labels
+      // (avoids touching bare all-lowercase single code tokens like "git" or "json")
+      const isSafeCaseInsensitive =
+        candidate.includes(' ') ||
+        candidate === candidate.toUpperCase() ||
+        /^[A-Z]/.test(candidate);
+      if (isSafeCaseInsensitive) {
+        translated = compiled.exactLower.get(candidate.toLowerCase());
+        if (translated !== undefined) return translated;
+      }
+    }
+    return undefined;
+  }
+
   function translateText(raw, compiled) {
     if (typeof raw !== 'string' || !raw) return null;
-    const trimmed = raw.trim();
-    if (!trimmed || trimmed.length > 160) return null;
+    const normalized = normalizeLookupText(raw);
+    if (!normalized || normalized.length > 400) return null;
 
     // Fast skip: already contains CJK characters or purely numeric/punctuation
-    if (/[\u4e00-\u9fff]/.test(trimmed)) return null;
-    if (!/[A-Za-z]/.test(trimmed)) return null;
+    if (/[\u4e00-\u9fff]/.test(normalized)) return null;
+    if (!/[A-Za-z]/.test(normalized)) return null;
 
-    let translated = compiled.exact.get(trimmed);
-    if (translated === undefined && trimmed.length <= 48) {
-      // Safe case-insensitive fallback only for short UI labels (e.g. ALL CAPS headers)
-      const isAllUpperOrTitle =
-        trimmed === trimmed.toUpperCase() || /^[A-Z][a-z]/.test(trimmed);
-      if (isAllUpperOrTitle) {
-        translated = compiled.exactLower.get(trimmed.toLowerCase());
+    let translated = lookupExact(normalized, compiled);
+
+    // Trailing punctuation fallbacks (e.g. "Theme:", "Loading...", "Keep computer awake.")
+    if (translated === undefined && normalized.endsWith(':') && normalized.length > 2) {
+      const base = lookupExact(normalized.slice(0, -1).trim(), compiled);
+      if (base !== undefined) {
+        translated = base.endsWith('：') ? base : base + '：';
+      }
+    }
+
+    if (translated === undefined && normalized.endsWith('...') && normalized.length > 4) {
+      const base = lookupExact(normalized.slice(0, -3).trim(), compiled);
+      if (base !== undefined) {
+        translated = base.endsWith('...') ? base : base + '...';
+      }
+    }
+
+    if (translated === undefined && normalized.endsWith('.') && !normalized.endsWith('...') && normalized.length > 4) {
+      const base = lookupExact(normalized.slice(0, -1).trim(), compiled);
+      if (base !== undefined) {
+        translated = /[。！？]$/.test(base) ? base : base + '。';
       }
     }
 
     if (translated === undefined) {
       for (let i = 0; i < compiled.patterns.length; i++) {
         const p = compiled.patterns[i];
-        if (p.re.test(trimmed)) {
-          translated = trimmed.replace(p.re, p.replace);
+        if (p.re.test(normalized)) {
+          translated = normalized.replace(p.re, p.replace);
           break;
         }
       }
     }
 
-    if (translated === undefined || translated === trimmed) {
+    if (translated === undefined || translated === normalized) {
       return null;
     }
 
@@ -161,6 +211,7 @@
     const trackedTextNodes = new Set();
     const trackedAttrElements = new Set();
     const observedRoots = new WeakSet();
+    const activeObservers = [];
 
     let isMutating = false;
     let scanScheduled = false;
@@ -314,6 +365,28 @@
         if (root.shadowRoot) {
           walkAndProcess(root.shadowRoot);
         }
+        if (root.tagName === 'IFRAME') {
+          try {
+            const frameWin = root.contentWindow;
+            const frameDoc = root.contentDocument;
+            if (
+              frameWin &&
+              frameDoc &&
+              frameDoc.body &&
+              win.location &&
+              frameWin.location &&
+              frameWin.location.origin === win.location.origin
+            ) {
+              if (!observedRoots.has(frameDoc.body)) {
+                observeRoot(frameDoc.body);
+              }
+              walkAndProcess(frameDoc.body);
+            }
+          } catch {
+            // Cross-origin iframe (e.g. external browser preview) -> skip safely
+          }
+          return;
+        }
         if (
           root.tagName !== 'INPUT' &&
           root.tagName !== 'TEXTAREA' &&
@@ -375,6 +448,7 @@
         attributes: true,
         attributeFilter: ATTRS_TO_TRANSLATE,
       });
+      activeObservers.push(observer);
     }
 
     function restoreAll() {
@@ -435,31 +509,11 @@
     function collectUntranslated() {
       if (!doc || !doc.body) return [];
       const candidates = new Set();
-      const uiSelector = [
-        'button',
-        'a',
-        'label',
-        'nav span',
-        'aside span',
-        'header span',
-        'h1',
-        'h2',
-        'h3',
-        'h4',
-        '[role="tab"]',
-        '[role="menuitem"]',
-        '[role="button"]',
-        '[role="option"]',
-        '[role="heading"]',
-        '[placeholder]',
-        '[aria-label]',
-        '[title]',
-      ].join(',');
 
       const looksLikeUiEnglish = (str) => {
         if (!str) return false;
-        const s = str.trim();
-        if (s.length < 2 || s.length > 60) return false;
+        const s = normalizeLookupText(str);
+        if (s.length < 2 || s.length > 220) return false;
         if (/[\u4e00-\u9fff]/.test(s)) return false;
         if (!/[A-Za-z]{2,}/.test(s)) return false;
         // Skip URLs, file paths, emails, code-like snake/camel identifiers
@@ -470,30 +524,55 @@
         return true;
       };
 
-      const elements = doc.body.querySelectorAll(uiSelector);
-      for (let i = 0; i < elements.length; i++) {
-        const el = elements[i];
-        if (el.id === PILL_HOST_ID || isSkippedElement(el)) continue;
-
-        for (const attr of ATTRS_TO_TRANSLATE) {
-          const v = el.getAttribute(attr);
-          if (looksLikeUiEnglish(v) && translateText(v, compiled) === null) {
-            candidates.add(v.trim());
+      const scanNode = (node) => {
+        if (!node) return;
+        if (node.nodeType === 3) {
+          const parent = node.parentElement;
+          if (!parent || isSkippedElement(parent)) return;
+          const rec = textOriginals.get(node);
+          const txt = rec && node.nodeValue === rec.applied ? rec.orig : node.nodeValue;
+          if (looksLikeUiEnglish(txt) && translateText(txt, compiled) === null) {
+            candidates.add(normalizeLookupText(txt));
           }
+          return;
         }
-
-        // Direct text child only to avoid concatenating huge subtrees
-        for (let j = 0; j < el.childNodes.length; j++) {
-          const child = el.childNodes[j];
-          if (child.nodeType === 3) {
-            const txt = child.nodeValue;
-            if (looksLikeUiEnglish(txt) && translateText(txt, compiled) === null) {
-              candidates.add(txt.trim());
+        if (node.nodeType === 1) {
+          if (node.id === PILL_HOST_ID) return;
+          if (
+            node.tagName === 'INPUT' ||
+            node.tagName === 'TEXTAREA' ||
+            !isSkippedElement(node)
+          ) {
+            const attrMap = attrOriginals.get(node);
+            for (const attr of ATTRS_TO_TRANSLATE) {
+              if (!node.hasAttribute(attr)) continue;
+              const cur = node.getAttribute(attr);
+              const rec = attrMap ? attrMap.get(attr) : undefined;
+              const v = rec && cur === rec.applied ? rec.orig : cur;
+              if (looksLikeUiEnglish(v) && translateText(v, compiled) === null) {
+                candidates.add(normalizeLookupText(v));
+              }
             }
           }
+          if (node.shadowRoot) {
+            scanNode(node.shadowRoot);
+          }
+          if (
+            node.tagName !== 'INPUT' &&
+            node.tagName !== 'TEXTAREA' &&
+            isSkippedElement(node)
+          ) {
+            return;
+          }
         }
-      }
+        const children = node.childNodes;
+        if (!children) return;
+        for (let i = 0; i < children.length; i++) {
+          scanNode(children[i]);
+        }
+      };
 
+      scanNode(doc.body);
       return Array.from(candidates).sort();
     }
 
@@ -664,9 +743,30 @@
       }
     }
 
+    function destroy() {
+      restoreAll();
+      for (const obs of activeObservers) {
+        try {
+          obs.disconnect();
+        } catch {
+          // Ignore
+        }
+      }
+      activeObservers.length = 0;
+      try {
+        const pillHost = doc && doc.getElementById && doc.getElementById(PILL_HOST_ID);
+        if (pillHost && pillHost.parentNode) {
+          pillHost.parentNode.removeChild(pillHost);
+        }
+      } catch {
+        // Ignore
+      }
+    }
+
     return {
       version: RUNTIME_VERSION,
       start,
+      destroy,
       setEnabled,
       isEnabled: () => enabled,
       updateDict,
@@ -697,11 +797,22 @@
   if (!initPayload) return;
 
   if (globalObj.__AGY_ZH__) {
-    globalObj.__AGY_ZH__.updateDict(initPayload.dict);
-    if (typeof initPayload.enabled === 'boolean') {
-      globalObj.__AGY_ZH__.setEnabled(initPayload.enabled);
+    if (globalObj.__AGY_ZH__.version === RUNTIME_VERSION) {
+      globalObj.__AGY_ZH__.updateDict(initPayload.dict);
+      if (typeof initPayload.enabled === 'boolean') {
+        globalObj.__AGY_ZH__.setEnabled(initPayload.enabled);
+      }
+      return;
     }
-    return;
+    try {
+      if (typeof globalObj.__AGY_ZH__.destroy === 'function') {
+        globalObj.__AGY_ZH__.destroy();
+      } else if (typeof globalObj.__AGY_ZH__.setEnabled === 'function') {
+        globalObj.__AGY_ZH__.setEnabled(false);
+      }
+    } catch {
+      // Ignore cleanup errors when upgrading from older runtime
+    }
   }
 
   const engine = createEngine(initPayload.dict, {

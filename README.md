@@ -48,7 +48,7 @@ antigravity-zh-cn/
 ├── 一键启动汉化(控制台版).bat    # 控制台版手动启动器
 ├── config.json                  # 端口与行为配置
 ├── dict/
-│   ├── zh-CN.json               # 内置 Antigravity 2.0 简体中文词典（500 条词条 & 47 条规则）
+│   ├── zh-CN.json               # 内置 Antigravity 2.0 简体中文词典（910 条词条 & 66 条规则）
 │   └── custom.json              # 用户自定义词典（高优先级，保存即热重载）
 ├── src/
 │   ├── auto-launch.vbs          # 静默随行引导器（无黑框，带参数透传）
@@ -130,7 +130,7 @@ antigravity-zh-cn/
 ├── 一键启动汉化(控制台版).bat    # Console-mode manual launcher
 ├── config.json                  # Port and runtime behavior configuration
 ├── dict/
-│   ├── zh-CN.json               # Built-in Antigravity 2.0 zh-CN dictionary (500 entries & 47 regex rules)
+│   ├── zh-CN.json               # Built-in Antigravity 2.0 zh-CN dictionary (910 entries & 66 regex rules)
 │   └── custom.json              # User custom dictionary (higher priority, hot-reloaded on save)
 ├── src/
 │   ├── auto-launch.vbs          # Silent launcher with CLI argument passthrough

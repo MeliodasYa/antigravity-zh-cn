@@ -94,7 +94,7 @@ export function findAntigravityExe(configuredPath = '') {
  */
 export function isAntigravityUiTarget(target) {
   if (!target || !target.webSocketDebuggerUrl) return false;
-  if (target.type !== 'page' && target.type !== 'webview') return false;
+  if (target.type !== 'page' && target.type !== 'webview' && target.type !== 'iframe') return false;
 
   const url = String(target.url || '');
   if (!url) return false;
@@ -403,9 +403,7 @@ export class LocalizationDaemon {
         });
         client.scriptId = addRes && addRes.identifier ? addRes.identifier : null;
 
-        await client.evaluate(
-          `window.__AGY_ZH__ && window.__AGY_ZH__.updateDict(${dictJson})`
-        );
+        await client.evaluate(fullScript);
         updated++;
       } catch (err) {
         this.log(`热重载词典失败: ${err.message}`);
@@ -521,7 +519,7 @@ export class LocalizationDaemon {
   }
 
   watchDictionaries() {
-    for (const filePath of [BASE_DICT_PATH, CUSTOM_DICT_PATH]) {
+    for (const filePath of [BASE_DICT_PATH, CUSTOM_DICT_PATH, INJECTOR_PATH]) {
       if (!fs.existsSync(filePath)) continue;
       try {
         const watcher = fs.watch(filePath, () => {

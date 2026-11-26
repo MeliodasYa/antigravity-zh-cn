@@ -100,15 +100,24 @@ await test('Dictionary JSON & regex patterns compile cleanly', () => {
   }
 });
 
-await test('Exact match, whitespace preservation, and dynamic regex translation', () => {
+await test('Exact match, whitespace preservation, normalization, and dynamic regex translation', () => {
   const compiled = compileDictionary(loadMergedDictionary());
   assert.equal(translateText('New Conversation', compiled), '新建对话');
   assert.equal(translateText('  Settings  ', compiled), '  设置  ');
   assert.equal(translateText('Tool Execution Policy', compiled), '工具执行策略');
+  assert.equal(translateText('Tool execution policy', compiled), '工具执行策略');
+  assert.equal(translateText('Interface Layout:', compiled), '界面布局：');
+  assert.equal(translateText('Browser actuation rules', compiled), '浏览器操作规则');
+  assert.equal(translateText('AI Credit Overages', compiled), 'AI 额度超额计费');
+  assert.equal(translateText('Inherit Global', compiled), '继承全局设置');
+  assert.equal(translateText('Prevent your computer from sleeping while agents are running.', compiled), '智能体运行期间阻止电脑进入休眠状态。');
   assert.equal(translateText('Thought for 12.5s', compiled), '已思考 12.5 秒');
   assert.equal(translateText('3 files changed', compiled), '3 个文件已更改');
   assert.equal(translateText('5 mins ago', compiled), '5 分钟前');
   assert.equal(translateText('Step 2 of 4', compiled), '第 2 / 4 步');
+  assert.equal(translateText('Turn 2 of 5', compiled), '第 2 / 5 轮');
+  assert.equal(translateText('Resets in 2h 30m', compiled), '2 小时 30 分钟后重置');
+  assert.equal(translateText('85% remaining', compiled), '剩余 85%');
   assert.equal(translateText('Already 中文 text', compiled), null);
 });
 
