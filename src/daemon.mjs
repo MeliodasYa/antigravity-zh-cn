@@ -394,9 +394,14 @@ export class LocalizationDaemon {
     for (const { client } of this.sessions.values()) {
       try {
         if (client.scriptId) {
-          await client.send('Page.removeScriptToEvaluateOnNewDocument', {
-            identifier: client.scriptId,
-          });
+          try {
+            await client.send('Page.removeScriptToEvaluateOnNewDocument', {
+              identifier: client.scriptId,
+            });
+          } catch {
+            // Ignore stale scriptId after navigation/reload
+          }
+          client.scriptId = null;
         }
         const addRes = await client.send('Page.addScriptToEvaluateOnNewDocument', {
           source: fullScript,

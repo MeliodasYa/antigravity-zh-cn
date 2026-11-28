@@ -6,7 +6,7 @@
 (function installAntigravityZhRuntime(globalObj) {
   'use strict';
 
-  const RUNTIME_VERSION = '1.1.0';
+  const RUNTIME_VERSION = '1.2.0';
   const PILL_HOST_ID = 'agy-zh-pill-host';
   const STORAGE_POS_KEY = '__agy_zh_pill_pos__';
   const STORAGE_ENABLED_KEY = '__agy_zh_enabled__';
@@ -16,6 +16,7 @@
     'aria-label',
     'aria-description',
     'data-tooltip',
+    'data-tooltip-content',
   ];
 
   function normalizeLookupText(str) {
@@ -110,7 +111,7 @@
     let translated = compiled.exact.get(candidate);
     if (translated !== undefined) return translated;
 
-    if (candidate.length <= 160) {
+    if (candidate.length <= 1200) {
       // Safe case-insensitive fallback for multi-word UI strings, Title Case, or ALL CAPS labels
       // (avoids touching bare all-lowercase single code tokens like "git" or "json")
       const isSafeCaseInsensitive =
@@ -128,33 +129,44 @@
   function translateText(raw, compiled) {
     if (typeof raw !== 'string' || !raw) return null;
     const normalized = normalizeLookupText(raw);
-    if (!normalized || normalized.length > 400) return null;
+    if (!normalized || normalized.length > 1200) return null;
 
-    // Fast skip: already contains CJK characters or purely numeric/punctuation
-    if (/[\u4e00-\u9fff]/.test(normalized)) return null;
+    // Fast skip: purely numeric/punctuation/CJK without any ASCII letters
     if (!/[A-Za-z]/.test(normalized)) return null;
 
-    let translated = lookupExact(normalized, compiled);
+    const hasCjk = /[\u4e00-\u9fff]/.test(normalized);
+    let translated;
 
-    // Trailing punctuation fallbacks (e.g. "Theme:", "Loading...", "Keep computer awake.")
-    if (translated === undefined && normalized.endsWith(':') && normalized.length > 2) {
-      const base = lookupExact(normalized.slice(0, -1).trim(), compiled);
-      if (base !== undefined) {
-        translated = base.endsWith('：') ? base : base + '：';
+    if (!hasCjk) {
+      translated = lookupExact(normalized, compiled);
+
+      // Trailing punctuation fallbacks (e.g. "Theme:", "Loading...", "Keep computer awake.", "Clear Browsing Data?")
+      if (translated === undefined && normalized.endsWith(':') && normalized.length > 2) {
+        const base = lookupExact(normalized.slice(0, -1).trim(), compiled);
+        if (base !== undefined) {
+          translated = base.endsWith('：') ? base : base + '：';
+        }
       }
-    }
 
-    if (translated === undefined && normalized.endsWith('...') && normalized.length > 4) {
-      const base = lookupExact(normalized.slice(0, -3).trim(), compiled);
-      if (base !== undefined) {
-        translated = base.endsWith('...') ? base : base + '...';
+      if (translated === undefined && normalized.endsWith('...') && normalized.length > 4) {
+        const base = lookupExact(normalized.slice(0, -3).trim(), compiled);
+        if (base !== undefined) {
+          translated = base.endsWith('...') ? base : base + '...';
+        }
       }
-    }
 
-    if (translated === undefined && normalized.endsWith('.') && !normalized.endsWith('...') && normalized.length > 4) {
-      const base = lookupExact(normalized.slice(0, -1).trim(), compiled);
-      if (base !== undefined) {
-        translated = /[。！？]$/.test(base) ? base : base + '。';
+      if (translated === undefined && normalized.endsWith('.') && !normalized.endsWith('...') && normalized.length > 4) {
+        const base = lookupExact(normalized.slice(0, -1).trim(), compiled);
+        if (base !== undefined) {
+          translated = /[。！？]$/.test(base) ? base : base + '。';
+        }
+      }
+
+      if (translated === undefined && normalized.endsWith('?') && normalized.length > 4) {
+        const base = lookupExact(normalized.slice(0, -1).trim(), compiled);
+        if (base !== undefined) {
+          translated = base.endsWith('？') ? base : base + '？';
+        }
       }
     }
 

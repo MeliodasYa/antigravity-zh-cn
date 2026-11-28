@@ -117,8 +117,25 @@ await test('Exact match, whitespace preservation, normalization, and dynamic reg
   assert.equal(translateText('Step 2 of 4', compiled), '第 2 / 4 步');
   assert.equal(translateText('Turn 2 of 5', compiled), '第 2 / 5 轮');
   assert.equal(translateText('Resets in 2h 30m', compiled), '2 小时 30 分钟后重置');
+  assert.equal(translateText('Resets in 1d 4h', compiled), '1 天 4 小时后重置');
   assert.equal(translateText('85% remaining', compiled), '剩余 85%');
   assert.equal(translateText('Already 中文 text', compiled), null);
+
+  // Settings localization & developer-term clarity + mixed CJK+English dynamic patterns
+  assert.equal(translateText('Hooks', compiled), '钩子 (Hooks)');
+  assert.equal(translateText('Manage Hooks', compiled), '管理 Hooks');
+  assert.equal(translateText('Token Usage', compiled), 'Token 用量');
+  assert.equal(translateText('Turbo', compiled), '极速模式');
+  assert.equal(translateText('Sidecars', compiled), '辅助服务 (Sidecars)');
+  assert.equal(translateText('Queued messages', compiled), '排队消息');
+  assert.equal(translateText('Context and quota indicator', compiled), '上下文与配额指示器');
+  assert.equal(translateText('Outside of folders file access policy', compiled), '工作目录外文件访问策略');
+  assert.equal(translateText('Clear Browsing Data?', compiled), '确定清除浏览数据？');
+  assert.equal(translateText('Manage Antigravity app settings.', compiled), '管理 Antigravity 应用设置。');
+  assert.equal(translateText('Allowed in 我的项目', compiled), '允许于 我的项目');
+  assert.equal(translateText('Conversation: 股票形态搜索', compiled), '对话：股票形态搜索');
+  assert.equal(translateText('No settings match “主题”', compiled), '未找到与 "主题" 匹配的设置');
+  assert.equal(translateText('Low contrast ratio (2.4:1). Text may be hard to read.', compiled), '对比度偏低（2.4:1），文字可能难以辨认。');
 });
 
 await test('DOM translation isolates code/prose blocks & supports lossless toggle + hot-reload', () => {
