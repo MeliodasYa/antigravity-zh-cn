@@ -1,7 +1,20 @@
 # 反重力 (Antigravity 2.0) 外置中文汉化插件 / Antigravity 2.0 External Chinese Localization Plugin
 
 <p align="center">
-  <a href="#简体中文">简体中文</a> · <a href="#english">English</a>
+  <a href="https://github.com/MeliodasYa/antigravity-zh-cn/releases/latest">
+    <img src="https://img.shields.io/github/v/release/MeliodasYa/antigravity-zh-cn?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=2563eb" alt="Latest Release" />
+  </a>
+  <a href="https://github.com/MeliodasYa/antigravity-zh-cn/releases">
+    <img src="https://img.shields.io/github/downloads/MeliodasYa/antigravity-zh-cn/total?label=%E4%B8%8B%E8%BD%BD%E6%AC%A1%E6%95%B0&color=16a34a" alt="Downloads" />
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/github/license/MeliodasYa/antigravity-zh-cn?label=%E5%BC%80%E6%BA%90%E5%8D%8F%E8%AE%AE" alt="License" />
+  </a>
+  <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078d4" alt="Windows" />
+</p>
+
+<p align="center">
+  <a href="#简体中文">简体中文</a> · <a href="#english">English</a> · <a href="https://github.com/MeliodasYa/antigravity-zh-cn/releases/latest">📦 一键下载最新压缩包 (Download Latest ZIP)</a>
 </p>
 
 > 一款专为 **Google Antigravity 2.0** 桌面客户端设计的**外置、零侵入简体中文汉化插件**。一次安装、永久生效、随开随启、随关随退，电脑平时零后台占用。
@@ -25,10 +38,11 @@
 
 #### 方式一：永久随行安装（最推荐，一劳永逸）
 
-1. 双击运行 **`一键安装永久生效.bat`**（或在控制面板点击「一键永久安装」）。
-2. 完成！以后像平时一样**直接双击桌面或开始菜单中的 `Antigravity` 图标**即可自动汉化。
+1. 前往 [**Releases 页面**](https://github.com/MeliodasYa/antigravity-zh-cn/releases/latest) 下载最新的 `antigravity-zh-cn-v*.zip` 并解压到任意固定目录（请勿删除该目录）。
+2. 双击运行 **`一键安装永久生效.bat`**（或在控制面板点击「一键永久安装」）。
+3. 完成！以后像平时一样**直接双击桌面或开始菜单中的 `Antigravity` 图标**即可自动汉化。
    > 若当前反重力已开着，请关闭后重新打开一次即可看到中文界面。
-3. 如需还原，双击 **`一键卸载还原.bat`** 即可无损恢复原状。
+4. 如需还原，双击 **`一键卸载还原.bat`** 即可无损恢复原状。
 
 #### 方式二：打开控制面板（编辑词典 / 扫描新词条 / 手动管理）
 
@@ -107,10 +121,11 @@ node test/test.mjs
 
 #### Option 1: Permanent Shortcut Mode (Recommended)
 
-1. Double-click **`一键安装永久生效.bat`** (or click **一键永久安装** in the GUI control panel).
-2. Done! Launch **`Antigravity`** normally from your Desktop or Start Menu to enjoy the Simplified Chinese UI automatically.
+1. Download the latest `antigravity-zh-cn-v*.zip` from the [**Releases page**](https://github.com/MeliodasYa/antigravity-zh-cn/releases/latest) and extract it to a permanent folder.
+2. Double-click **`一键安装永久生效.bat`** (or click **一键永久安装** in the GUI control panel).
+3. Done! Launch **`Antigravity`** normally from your Desktop or Start Menu to enjoy the Simplified Chinese UI automatically.
    > If Antigravity is already open, close and relaunch it once to apply.
-3. To revert completely, double-click **`一键卸载还原.bat`**.
+4. To revert completely, double-click **`一键卸载还原.bat`**.
 
 #### Option 2: GUI Control Panel (Dictionary Editing / Scanning / Manual Control)
 
