@@ -6,7 +6,7 @@
 (function installAntigravityZhRuntime(globalObj) {
   'use strict';
 
-  const RUNTIME_VERSION = '1.2.0';
+  const RUNTIME_VERSION = '1.2.2';
   const PILL_HOST_ID = 'agy-zh-pill-host';
   const STORAGE_POS_KEY = '__agy_zh_pill_pos__';
   const STORAGE_ENABLED_KEY = '__agy_zh_enabled__';
@@ -203,6 +203,42 @@
     return false;
   }
 
+  // Model names (e.g. "Claude Opus 5.5 Medium", "Gemini 4 Neon High") are English
+  // product names: keep the name AND its effort suffix untranslated.
+  const MODEL_LABEL_SELECTOR = [
+    '[data-testid="model-selector-trigger"]',
+    '[data-testid="model-selector-effort-group"]',
+    '[data-testid$="-model"][data-testid^="model-selector"]',
+    '[data-model-base]',
+  ].join(',');
+  const MODEL_BASE_SELECTOR = '[data-testid="model-selector-effort-group"],[data-model-base]';
+  const MODEL_PANEL_SELECTOR = '[data-testid^="model-selector"]';
+  const EFFORT_WORD_RE = /^(Minimal|Low|Medium|High|Max|Extra High|xHigh|Thinking|Fast)$/i;
+  const MODEL_BADGE_WORD_RE = /^(New|Beta|Preview|Experimental|Recommended|Deprecated|Legacy|Notice|Leaving Soon)$/i;
+
+  function isModelLabelText(el, text) {
+    if (!el || el.nodeType !== 1 || !el.closest) return false;
+    try {
+      if (el.closest(MODEL_LABEL_SELECTOR)) return true;
+      const word = normalizeLookupText(text || '');
+      if (!word) return false;
+      if (EFFORT_WORD_RE.test(word)) {
+        // Effort suffix rendered as a sibling right after the model name span
+        const prev = el.previousElementSibling;
+        if (prev && prev.matches && prev.matches(MODEL_BASE_SELECTOR)) return true;
+        // Effort options inside the model selector menu
+        if (el.closest(MODEL_PANEL_SELECTOR)) return true;
+      }
+      // Status badges (e.g. "New", "Beta", "Preview") inside the model selector menu
+      if (MODEL_BADGE_WORD_RE.test(word) && el.closest(MODEL_PANEL_SELECTOR)) {
+        return true;
+      }
+    } catch {
+      return false;
+    }
+    return false;
+  }
+
   function createEngine(initialDict, options = {}) {
     const doc = options.document || globalObj.document;
     const win = options.window || globalObj;
@@ -274,7 +310,9 @@
       const sourceText =
         record && current === record.applied ? record.orig : current;
 
-      const translated = translateText(sourceText, compiled);
+      const translated = isModelLabelText(parent, sourceText)
+        ? null
+        : translateText(sourceText, compiled);
       if (translated !== null) {
         textOriginals.set(node, { orig: sourceText, applied: translated });
         trackedTextNodes.add(node);
@@ -543,6 +581,7 @@
           if (!parent || isSkippedElement(parent)) return;
           const rec = textOriginals.get(node);
           const txt = rec && node.nodeValue === rec.applied ? rec.orig : node.nodeValue;
+          if (isModelLabelText(parent, txt)) return;
           if (looksLikeUiEnglish(txt) && translateText(txt, compiled) === null) {
             candidates.add(normalizeLookupText(txt));
           }

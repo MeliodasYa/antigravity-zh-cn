@@ -1,32 +1,40 @@
-# 反重力 (Google Antigravity 2.0) 外置中文汉化插件
+# 反重力 (Google Antigravity 2.0) 外置中文汉化插件 / Antigravity 2.0 External Chinese Localization Plugin
 
 <p align="center">
   <a href="https://github.com/MeliodasYa/antigravity-zh-cn/releases/latest">
-    <img src="https://img.shields.io/github/v/release/MeliodasYa/antigravity-zh-cn?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=2563eb" alt="最新版本" />
+    <img src="https://img.shields.io/github/v/release/MeliodasYa/antigravity-zh-cn?label=Release&color=2563eb" alt="Latest Release" />
   </a>
   <a href="https://github.com/MeliodasYa/antigravity-zh-cn/releases">
-    <img src="https://img.shields.io/github/downloads/MeliodasYa/antigravity-zh-cn/total?label=%E4%B8%8B%E8%BD%BD%E6%AC%A1%E6%95%B0&color=16a34a" alt="下载次数" />
+    <img src="https://img.shields.io/github/downloads/MeliodasYa/antigravity-zh-cn/total?label=Downloads&color=16a34a" alt="Downloads" />
   </a>
   <a href="LICENSE">
-    <img src="https://img.shields.io/github/license/MeliodasYa/antigravity-zh-cn?label=%E5%BC%80%E6%BA%90%E5%8D%8F%E8%AE%AE" alt="开源协议" />
+    <img src="https://img.shields.io/github/license/MeliodasYa/antigravity-zh-cn?label=License" alt="License" />
   </a>
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078d4" alt="Windows" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/MeliodasYa/antigravity-zh-cn/releases/latest">📦 一键下载最新压缩包</a> · <a href="#-使用方法">🚀 快速安装</a> · <a href="#-参与贡献">🤝 参与贡献</a>
+  <a href="#简体中文">🇨🇳 简体中文</a> · <a href="#english">🇺🇸 English</a> · <a href="https://github.com/MeliodasYa/antigravity-zh-cn/releases/latest">📦 Download Latest ZIP / 下载最新压缩包</a>
 </p>
 
 > 一款专为 **Google Antigravity 2.0** 桌面客户端设计的**外置、零侵入简体中文汉化插件**。一次安装、永久生效、随开随启、随关随退，电脑平时零后台占用。
+>
+> A **non-invasive external Simplified Chinese (zh-CN) localization plugin** for the **Google Antigravity 2.0** desktop app on Windows. Install once, persists across official updates, launches silently with Antigravity, and exits automatically when Antigravity closes — zero idle background usage.
 
 ---
+
+## 简体中文
+
+<p align="center">
+  <a href="https://github.com/MeliodasYa/antigravity-zh-cn/releases/latest">📦 一键下载最新压缩包</a> · <a href="#-使用方法">🚀 快速安装</a> · <a href="#-参与贡献">🤝 参与贡献</a>
+</p>
 
 ### ✨ 核心特性
 
 - **一次安装，永久随行**：运行 `一键安装永久生效.bat` 接管桌面和开始菜单的 `Antigravity` 快捷方式（保留原图标与原名）。不修改 `Antigravity.exe` 或 `app.asar`，官方自动升级后**依然永久有效**。
 - **仅在反重力打开时运行（随开随启、随关随退）**：不需要任何开机自启后台驻留进程。双击 `Antigravity` 时无黑框静默随行启动；**关闭反重力后汉化服务自动检测并立刻退出**，电脑后台零残留。
 - **无损一键还原**：随时双击 `一键卸载还原.bat` 即可把所有快捷方式完整恢复为安装前状态。
-- **防误翻隔离保护**：自动跳过代码块（`<pre>` / `<code>` / Monaco 编辑器 / 终端）、聊天正文与输入框内容，且仅作用于反重力自身 UI 窗口，不影响内置浏览器访问的外部网页；同时保留 `Hooks`、`Token`、`Shell`、`MCP`、`Worktrees` 等常见开发术语，避免生硬直译。
+- **防误翻隔离保护**：自动跳过代码块（`<pre>` / `<code>` / Monaco 编辑器 / 终端）、聊天正文与输入框内容，且仅作用于反重力自身 UI 窗口，不影响内置浏览器访问的外部网页；同时保留英文模型名称、推理档位后缀（如 `Medium` / `High` / `Low`）、模型菜单状态徽章（如 `New` / `Beta` / `Preview`）以及 `Hooks`、`Token`、`Shell`、`MCP`、`Worktrees` 等常见开发术语，避免生硬直译。
 - **右下角悬浮切换按钮**：界面右下角自带极简 `中 / EN` 悬浮胶囊（可拖动、点击实时无损切换中英文、右键临时隐藏）。
 - **自定义词典热重载 + 未汉化词条扫描**：修改 `dict/custom.json` 保存即实时生效，无需重启；在控制面板可一键扫描并导出未汉化的新版本词条。
 
@@ -99,3 +107,90 @@ node test/test.mjs
 ### 📄 开源协议
 
 本项目基于 [MIT License](LICENSE) 开源。
+
+---
+
+## English
+
+<p align="center">
+  <a href="https://github.com/MeliodasYa/antigravity-zh-cn/releases/latest">📦 Download Latest ZIP</a> · <a href="#-getting-started">🚀 Quick Install</a> · <a href="#-contributing">🤝 Contributing</a>
+</p>
+
+### ✨ Key Features
+
+- **Install Once, Persists Forever**: Run `一键安装永久生效.bat` to wrap your Desktop and Start Menu `Antigravity` shortcuts (preserving the original icon and name). Zero modification to `Antigravity.exe` or `app.asar` — **survives official auto-updates automatically**.
+- **On-Demand Lifecycle (Zero Idle Overhead)**: No startup service or background daemon when Antigravity is closed. Double-clicking `Antigravity` launches the localization helper silently with no console window; **as soon as you close Antigravity, the helper exits automatically**.
+- **One-Click Lossless Uninstall**: Run `一键卸载还原.bat` anytime to restore every shortcut to its exact original state.
+- **Smart Isolation & Protection**: Automatically skips code blocks (`<pre>` / `<code>` / Monaco editor / terminal), chat messages, and text inputs, and only targets Antigravity's own UI windows (external websites opened in the built-in browser are untouched). Preserves English model names, effort suffixes (`Medium` / `High` / `Low`), model menu status badges (`New` / `Beta` / `Preview`), and common developer terms (`Hooks`, `Token`, `Shell`, `MCP`, `Worktrees`).
+- **Floating Toggle Pill**: A minimalist draggable `中 / EN` pill at the bottom-right corner lets you switch between Simplified Chinese and English losslessly in real time (right-click to hide temporarily).
+- **Custom Dictionary Hot-Reload & Untranslated Scanner**: Edit `dict/custom.json` and save for instant live updates without restarting; use the GUI control panel to scan and export newly added untranslated UI strings.
+
+### 🚀 Getting Started
+
+#### Option 1: Permanent Auto-Attach Install (Recommended)
+
+1. Go to the [**Releases page**](https://github.com/MeliodasYa/antigravity-zh-cn/releases/latest), download the latest `antigravity-zh-cn-v*.zip`, and extract it to a permanent folder (do not delete this folder).
+2. Double-click **`一键安装永久生效.bat`** (or click "一键永久安装" in the GUI control panel).
+3. Done! Launch **`Antigravity`** from your Desktop or Start Menu as usual and the Chinese UI will load automatically.
+   > If Antigravity is already open, close and reopen it once for localization to take effect.
+4. To revert at any time, double-click **`一键卸载还原.bat`**.
+
+#### Option 2: GUI Control Panel (Custom Dictionary / Scan Strings / Manual Control)
+
+Double-click **`反重力汉化启动器.vbs`** to open the dark-themed GUI control panel, where you can:
+- Install / uninstall permanent auto-attach mode with one click
+- Toggle Simplified Chinese / English live
+- Edit your custom dictionary and hot-reload immediately
+- Scan untranslated strings in the active UI and export them to `dict/untranslated.json`
+
+### 📂 Directory Structure
+
+```text
+antigravity-zh-cn/
+├── 一键安装永久生效.bat          # [Recommended] Install once to wrap Antigravity shortcuts
+├── 一键卸载还原.bat              # Losslessly restore original Antigravity shortcuts
+├── 反重力汉化启动器.vbs          # GUI Control Panel (dictionary editor / scanner / toggle)
+├── 一键启动汉化(控制台版).bat    # Console launcher for manual/debug runs
+├── config.json                  # Debug port and behavior settings
+├── dict/
+│   ├── zh-CN.json               # Built-in Antigravity 2.0 zh-CN dictionary (1,743 exact entries & 134 regex rules)
+│   └── custom.json              # User custom overrides (highest priority, auto hot-reload on save)
+├── src/
+│   ├── auto-launch.vbs          # Silent windowless bootstrapper with argument passthrough
+│   ├── install-shortcuts.ps1    # Shortcut backup, wrapping, and lossless restore script
+│   ├── daemon.mjs               # External CDP localization daemon (zero-dependency Node.js, supports --exit-with-app)
+│   ├── injector.js              # Non-invasive in-page DOM translation runtime + floating toggle pill
+│   └── gui.pyw                  # Windows GUI control panel (built-in Python Tkinter)
+└── test/
+    └── test.mjs                 # Automated test suite
+```
+
+### 📋 Requirements
+
+- **OS**: Windows 10 / Windows 11
+- **Node.js**: v18 or higher (core localization daemon has zero external npm dependencies)
+- **Python 3** (Optional): Only required for the GUI control panel (`反重力汉化启动器.vbs`), using built-in Tkinter with no third-party packages
+
+### 🧪 Running Tests
+
+```bash
+node test/test.mjs
+```
+
+### 🤝 Contributing
+
+Issues and Pull Requests are welcome to add new version strings, improve translations, or enhance the tooling!
+
+1. **Fork** this repository
+2. Edit `dict/zh-CN.json` to add or refine entries (you can use the "Export Untranslated" feature in the control panel to collect new strings)
+3. Run `node test/test.mjs` and verify all tests pass
+4. Open a Pull Request
+
+### ⚠️ Disclaimer
+
+- This is an independent open-source community localization tool and is not affiliated with Google or the official Antigravity team.
+- Localization is applied dynamically at runtime via Chrome DevTools Protocol (CDP). **No Antigravity binaries or files are ever modified, decompiled, or patched**, and everything can be reverted cleanly with one click.
+
+### 📄 License
+
+Released under the [MIT License](LICENSE).

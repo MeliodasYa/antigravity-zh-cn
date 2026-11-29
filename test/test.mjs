@@ -63,16 +63,38 @@ function makeMockDom() {
     hasAttribute(k) { return this.attrs.has(k); }
     getAttribute(k) { return this.attrs.get(k) ?? null; }
     setAttribute(k, v) { this.attrs.set(k, String(v)); }
+    get previousElementSibling() {
+      if (!this.parentElement) return null;
+      const siblings = this.parentElement.childNodes.filter((n) => n.nodeType === 1);
+      const idx = siblings.indexOf(this);
+      return idx > 0 ? siblings[idx - 1] : null;
+    }
+    matches(selector) {
+      const parts = selector.split(',').map((s) => s.trim()).filter(Boolean);
+      return parts.some((sel) => {
+        if (sel.startsWith('.')) return this.className.split(/\s+/).includes(sel.slice(1));
+        if (sel.startsWith('#')) return this.id === sel.slice(1);
+        if (/^[a-z]+$/i.test(sel)) return this.tagName === sel.toUpperCase();
+        if (sel.startsWith('[')) {
+          const attrMatches = [...sel.matchAll(/\[([^\]=^$]+)(?:([=^$]=?)"([^"]*)")?\]/g)];
+          if (!attrMatches.length) return false;
+          return attrMatches.every(([, name, op, val]) => {
+            if (!this.hasAttribute(name)) return false;
+            const cur = this.getAttribute(name);
+            if (!op) return true;
+            if (op === '=') return cur === val;
+            if (op === '^=') return cur.startsWith(val);
+            if (op === '$=') return cur.endsWith(val);
+            return false;
+          });
+        }
+        return false;
+      });
+    }
     closest(selector) {
-      const parts = selector.split(',').map((s) => s.trim());
       let cur = this;
       while (cur) {
-        for (const sel of parts) {
-          if (sel.startsWith('.') && cur.className.split(/\s+/).includes(sel.slice(1))) return cur;
-          if (sel.startsWith('#') && cur.id === sel.slice(1)) return cur;
-          if (/^[a-z]+$/i.test(sel) && cur.tagName === sel.toUpperCase()) return cur;
-          if (sel === '[data-agy-zh-ignore]' && cur.hasAttribute('data-agy-zh-ignore')) return cur;
-        }
+        if (cur.matches(selector)) return cur;
         cur = cur.parentElement;
       }
       return null;
@@ -184,6 +206,54 @@ await test('DOM translation isolates code/prose blocks & supports lossless toggl
   // Hot-reload custom override
   engine.updateDict({ exact: { 'New Conversation': '开启新会话' }, patterns: [] });
   assert.equal(btn.childNodes[0].nodeValue, '开启新会话');
+});
+
+await test('Model selector keeps English model names, effort suffixes, and status badges untranslated', () => {
+  const { MockElement, document, window } = makeMockDom();
+  const trigger = new MockElement('button', {
+    'data-testid': 'model-selector-trigger',
+    'aria-label': 'Select model, current: Claude Opus 5.5 Medium',
+  }).append(
+    new MockElement('span').append('Claude Opus 5.5', new MockElement('span').append(' Medium'))
+  );
+
+  const panel = new MockElement('div', { 'data-testid': 'model-selector-panel' });
+  const header = new MockElement('div', { 'data-testid': 'model-selector-header' }).append('Models');
+  const modelBase = new MockElement('span', {
+    'data-testid': 'model-selector-effort-group',
+    'data-model-base': 'Gemini 4 Neon',
+  }).append('Gemini 4 Neon');
+  const modelEffort = new MockElement('span').append('Medium');
+  const newBadge = new MockElement('span').append('New');
+  const betaBadge = new MockElement('span').append('Beta');
+  const row = new MockElement('div', { role: 'menuitem' }).append(
+    new MockElement('span').append(modelBase, modelEffort, newBadge, betaBadge)
+  );
+  panel.append(header, row);
+
+  // Regular UI outside the model selector should still translate
+  const outsideNew = new MockElement('button').append('New');
+  const outsideMedium = new MockElement('span').append('Medium');
+  document.body.append(trigger, panel, outsideNew, outsideMedium);
+
+  const engine = createEngine(loadMergedDictionary(), {
+    document,
+    window,
+    enabled: true,
+    showFloatingButton: false,
+  });
+  engine.start();
+
+  assert.equal(trigger.childNodes[0].childNodes[0].nodeValue, 'Claude Opus 5.5');
+  assert.equal(trigger.childNodes[0].childNodes[1].childNodes[0].nodeValue, ' Medium');
+  assert.equal(trigger.getAttribute('aria-label'), '选择模型（当前：Claude Opus 5.5 Medium）');
+  assert.equal(header.childNodes[0].nodeValue, '模型');
+  assert.equal(modelBase.childNodes[0].nodeValue, 'Gemini 4 Neon');
+  assert.equal(modelEffort.childNodes[0].nodeValue, 'Medium');
+  assert.equal(newBadge.childNodes[0].nodeValue, 'New');
+  assert.equal(betaBadge.childNodes[0].nodeValue, 'Beta');
+  assert.equal(outsideNew.childNodes[0].nodeValue, '新建');
+  assert.equal(outsideMedium.childNodes[0].nodeValue, '中');
 });
 
 await test('Target URL filter matches Antigravity Hub UI and skips external sites', () => {
