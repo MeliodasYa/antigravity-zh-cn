@@ -1,0 +1,11 @@
+{
+  "debugPort": 19222,
+  "controlPort": 19223,
+  "antigravityPath": "",
+  "enabledByDefault": true,
+  "showFloatingButton": true,
+  "showWindowToolbar": true,
+  "autoLaunchAntigravity": true,
+  "closeToTray": true,
+  "extraArgs": []
+}
