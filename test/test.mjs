@@ -318,31 +318,9 @@ await test('Daemon local control API responds to /api/status, /api/toggle, /api/
     }).then((r) => r.json());
     assert.equal(reloadRes.ok, true);
     assert.ok(reloadRes.exactCount >= 250);
-
-    const reloadWinRes = await fetch(`http://127.0.0.1:${testPort}/api/reload-window`, {
-      method: 'POST',
-    }).then((r) => r.json());
-    assert.equal(reloadWinRes.ok, true);
-    assert.equal(reloadWinRes.reloadedWindows, 0);
   } finally {
     daemon.httpServer.close();
   }
-});
-
-await test('Injector runtime reports version 1.3.0 and destroys cleanly', () => {
-  const dict = loadMergedDictionary();
-  const { document, window } = makeMockDom();
-  const engine = createEngine(dict, {
-    document,
-    window,
-    enabled: true,
-    showFloatingButton: false,
-    showWindowToolbar: false,
-  });
-  assert.equal(engine.version, '1.3.0');
-  engine.start();
-  engine.destroy();
-  assert.equal(engine.getStats().trackedTextNodes, 0);
 });
 
 await test('Permanent shortcut installer: Install -> Status -> Uninstall round-trip in isolated temp dir', () => {

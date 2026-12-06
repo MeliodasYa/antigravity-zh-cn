@@ -4,7 +4,6 @@
   "antigravityPath": "",
   "enabledByDefault": true,
   "showFloatingButton": true,
-  "showWindowToolbar": true,
   "autoLaunchAntigravity": true,
   "closeToTray": true,
   "extraArgs": []

@@ -6,11 +6,9 @@
 (function installAntigravityZhRuntime(globalObj) {
   'use strict';
 
-  const RUNTIME_VERSION = '1.3.0';
+  const RUNTIME_VERSION = '1.3.1';
   const PILL_HOST_ID = 'agy-zh-pill-host';
-  const TOOLBAR_HOST_ID = 'agy-zh-toolbar-host';
   const STORAGE_POS_KEY = '__agy_zh_pill_pos__';
-  const STORAGE_TOOLBAR_POS_KEY = '__agy_zh_toolbar_pos__';
   const STORAGE_ENABLED_KEY = '__agy_zh_enabled__';
   const ATTRS_TO_TRANSLATE = [
     'placeholder',
@@ -69,7 +67,6 @@
     '.prose',
     '[data-message-content]',
     '#' + PILL_HOST_ID,
-    '#' + TOOLBAR_HOST_ID,
   ].join(',');
 
   function compileDictionary(rawDict) {
@@ -254,10 +251,6 @@
     let showFloatingButton =
       typeof options.showFloatingButton === 'boolean'
         ? options.showFloatingButton
-        : true;
-    let showWindowToolbar =
-      typeof options.showWindowToolbar === 'boolean'
-        ? options.showWindowToolbar
         : true;
 
     // Track original text & last applied translation for lossless toggle + React safety
@@ -595,7 +588,7 @@
           return;
         }
         if (node.nodeType === 1) {
-          if (node.id === PILL_HOST_ID || node.id === TOOLBAR_HOST_ID) return;
+          if (node.id === PILL_HOST_ID) return;
           if (
             node.tagName === 'INPUT' ||
             node.tagName === 'TEXTAREA' ||
@@ -777,296 +770,26 @@
       doc.body.appendChild(host);
     }
 
-    function mountWindowToolbar() {
-      if (!showWindowToolbar || !doc || !doc.body || typeof doc.createElement !== 'function') return;
-      if (doc.getElementById(TOOLBAR_HOST_ID)) return;
-
-      const DEFAULT_LEFT = 108;
-      const DEFAULT_TOP = 6;
-      const host = doc.createElement('div');
-      host.id = TOOLBAR_HOST_ID;
-      host.setAttribute('data-agy-zh-ignore', '1');
-      host.style.cssText =
-        `position:fixed;left:${DEFAULT_LEFT}px;top:${DEFAULT_TOP}px;z-index:2147483647;user-select:none;-webkit-app-region:no-drag;app-region:no-drag;`;
-
+    function removeLegacyWindowToolbar() {
       try {
-        const saved = win.localStorage && win.localStorage.getItem(STORAGE_TOOLBAR_POS_KEY);
-        if (saved) {
-          const pos = JSON.parse(saved);
-          if (typeof pos.left === 'number' && typeof pos.top === 'number') {
-            host.style.left = Math.max(8, Math.min(pos.left, win.innerWidth - 96)) + 'px';
-            host.style.top = Math.max(4, Math.min(pos.top, win.innerHeight - 36)) + 'px';
-          }
+        const legacyToolbar = doc && doc.getElementById && doc.getElementById('agy-zh-toolbar-host');
+        if (legacyToolbar && legacyToolbar.parentNode) {
+          legacyToolbar.parentNode.removeChild(legacyToolbar);
         }
       } catch {
         // Ignore
       }
-
-      const shadow = host.attachShadow({ mode: 'closed' });
-      shadow.innerHTML = `
-        <style>
-          .bar {
-            display: inline-flex;
-            align-items: center;
-            gap: 2px;
-            height: 26px;
-            padding: 2px 3px;
-            border-radius: 9999px;
-            background: rgba(245, 245, 247, 0.78);
-            border: 0.5px solid rgba(60, 60, 67, 0.16);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.05);
-            backdrop-filter: blur(18px) saturate(180%);
-            -webkit-backdrop-filter: blur(18px) saturate(180%);
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
-            font-size: 11.5px;
-            font-weight: 500;
-            color: #1d1d1f;
-            -webkit-app-region: no-drag;
-            app-region: no-drag;
-          }
-          .tbtn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            height: 22px;
-            min-width: 24px;
-            padding: 0 7px;
-            border: 0;
-            border-radius: 9999px;
-            background: transparent;
-            color: inherit;
-            font-family: inherit;
-            font-size: 11.5px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
-                        color 180ms ease,
-                        transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-            -webkit-app-region: no-drag;
-            app-region: no-drag;
-          }
-          .tbtn:hover {
-            background: rgba(118, 118, 128, 0.14);
-          }
-          .tbtn:active {
-            transform: scale(0.95);
-          }
-          .tbtn.is-confirm {
-            background: rgba(255, 59, 48, 0.14);
-            color: #c9261d;
-          }
-          .tbtn.is-confirm:hover {
-            background: rgba(255, 59, 48, 0.22);
-          }
-          .tbtn.is-busy {
-            color: #0071e3;
-          }
-          .sep {
-            width: 0.5px;
-            height: 13px;
-            background: rgba(60, 60, 67, 0.18);
-            flex-shrink: 0;
-          }
-          .svg-icon {
-            display: block;
-            flex-shrink: 0;
-          }
-          .tbtn.is-spinning .svg-icon {
-            animation: agySpin 0.75s linear infinite;
-          }
-          .tlabel:empty {
-            display: none;
-          }
-          @keyframes agySpin {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-          }
-          @media (prefers-color-scheme: dark) {
-            .bar {
-              background: rgba(28, 28, 30, 0.78);
-              border-color: rgba(255, 255, 255, 0.14);
-              box-shadow: 0 4px 14px rgba(0, 0, 0, 0.36), 0 1px 3px rgba(0, 0, 0, 0.22);
-              color: #f5f5f7;
-            }
-            .tbtn:hover {
-              background: rgba(118, 118, 128, 0.28);
-            }
-            .tbtn.is-confirm {
-              background: rgba(255, 69, 58, 0.22);
-              color: #ff6961;
-            }
-            .tbtn.is-confirm:hover {
-              background: rgba(255, 69, 58, 0.32);
-            }
-            .tbtn.is-busy {
-              color: #0a84ff;
-            }
-            .sep {
-              background: rgba(255, 255, 255, 0.16);
-            }
-          }
-        </style>
-        <div class="bar" title="刷新 / 重启 Antigravity（按住可拖动位置，右键恢复默认位置）">
-          <button type="button" class="tbtn" id="agy-tb-reload" title="刷新窗口（重载界面与插件面板）" aria-label="刷新窗口">
-            <svg class="svg-icon" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="23 4 23 10 17 10"></polyline>
-              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-            </svg>
-          </button>
-          <span class="sep"></span>
-          <button type="button" class="tbtn" id="agy-tb-restart" title="重启 Antigravity（点击两次确认）" aria-label="重启 Antigravity">
-            <svg class="svg-icon" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
-              <line x1="12" y1="2" x2="12" y2="12"></line>
-            </svg>
-            <span class="tlabel" id="agy-tb-restart-label"></span>
-          </button>
-        </div>
-      `;
-
-      const bar = shadow.querySelector('.bar');
-      const reloadBtn = shadow.getElementById('agy-tb-reload');
-      const restartBtn = shadow.getElementById('agy-tb-restart');
-      const restartLabel = shadow.getElementById('agy-tb-restart-label');
-
-      let dragState = null;
-      let suppressClick = false;
-      let confirmTimer = null;
-      let confirmArmed = false;
-
-      const resetConfirm = () => {
-        confirmArmed = false;
-        if (confirmTimer) {
-          clearTimeout(confirmTimer);
-          confirmTimer = null;
-        }
-        restartBtn.classList.remove('is-confirm', 'is-busy');
-        restartLabel.textContent = '';
-      };
-
-      bar.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0) return;
-        const rect = host.getBoundingClientRect();
-        dragState = {
-          startX: e.clientX,
-          startY: e.clientY,
-          origLeft: rect.left,
-          origTop: rect.top,
-          moved: false,
-        };
-        suppressClick = false;
-        bar.setPointerCapture(e.pointerId);
-      });
-
-      bar.addEventListener('pointermove', (e) => {
-        if (!dragState) return;
-        const dx = e.clientX - dragState.startX;
-        const dy = e.clientY - dragState.startY;
-        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
-          dragState.moved = true;
-          suppressClick = true;
-          host.style.left = Math.max(8, Math.min(dragState.origLeft + dx, win.innerWidth - 96)) + 'px';
-          host.style.top = Math.max(4, Math.min(dragState.origTop + dy, win.innerHeight - 36)) + 'px';
-        }
-      });
-
-      bar.addEventListener('pointerup', () => {
-        if (!dragState) return;
-        const wasMoved = dragState.moved;
-        dragState = null;
-        if (wasMoved) {
-          try {
-            const rect = host.getBoundingClientRect();
-            win.localStorage &&
-              win.localStorage.setItem(
-                STORAGE_TOOLBAR_POS_KEY,
-                JSON.stringify({ left: rect.left, top: rect.top })
-              );
-          } catch {
-            // Ignore
-          }
-          setTimeout(() => {
-            suppressClick = false;
-          }, 50);
-        }
-      });
-
-      bar.addEventListener('contextmenu', (e) => {
-        e.preventDefault();
-        host.style.left = DEFAULT_LEFT + 'px';
-        host.style.top = DEFAULT_TOP + 'px';
-        try {
-          win.localStorage && win.localStorage.removeItem(STORAGE_TOOLBAR_POS_KEY);
-        } catch {
-          // Ignore
-        }
-      });
-
-      reloadBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (suppressClick) return;
-        reloadBtn.classList.add('is-spinning');
-        try {
-          if (typeof win.__agyZhBridge === 'function') {
-            win.__agyZhBridge(JSON.stringify({ action: 'reload' }));
-            setTimeout(() => reloadBtn.classList.remove('is-spinning'), 1200);
-            return;
-          }
-        } catch {
-          // Fall through to location.reload()
-        }
-        try {
-          win.location && win.location.reload();
-        } catch {
-          reloadBtn.classList.remove('is-spinning');
-        }
-      });
-
-      restartBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (suppressClick) return;
-        if (!confirmArmed) {
-          confirmArmed = true;
-          restartBtn.classList.add('is-confirm');
-          restartLabel.textContent = '确认重启?';
-          confirmTimer = setTimeout(resetConfirm, 3500);
-          return;
-        }
-        if (confirmTimer) {
-          clearTimeout(confirmTimer);
-          confirmTimer = null;
-        }
-        confirmArmed = false;
-        restartBtn.classList.remove('is-confirm');
-        restartBtn.classList.add('is-busy');
-        try {
-          if (typeof win.__agyZhBridge === 'function') {
-            restartLabel.textContent = '重启中...';
-            win.__agyZhBridge(JSON.stringify({ action: 'restart' }));
-            setTimeout(resetConfirm, 6000);
-          } else {
-            restartLabel.textContent = '需重启汉化服务';
-            setTimeout(resetConfirm, 2200);
-          }
-        } catch {
-          restartLabel.textContent = '重启失败';
-          setTimeout(resetConfirm, 2000);
-        }
-      });
-
-      doc.body.appendChild(host);
     }
 
     function start() {
       const boot = () => {
         if (!doc || !doc.body) return;
+        removeLegacyWindowToolbar();
         observeRoot(doc.body);
         if (enabled) {
           walkAndProcess(doc.body);
         }
         mountFloatingPill();
-        mountWindowToolbar();
         // Catch late-hydrated React subtrees gently
         setTimeout(() => {
           if (enabled && doc.body) walkAndProcess(doc.body);
@@ -1098,10 +821,7 @@
         if (pillHost && pillHost.parentNode) {
           pillHost.parentNode.removeChild(pillHost);
         }
-        const toolbarHost = doc && doc.getElementById && doc.getElementById(TOOLBAR_HOST_ID);
-        if (toolbarHost && toolbarHost.parentNode) {
-          toolbarHost.parentNode.removeChild(toolbarHost);
-        }
+        removeLegacyWindowToolbar();
       } catch {
         // Ignore
       }
@@ -1162,7 +882,6 @@
   const engine = createEngine(initPayload.dict, {
     enabled: initPayload.enabled,
     showFloatingButton: initPayload.showFloatingButton,
-    showWindowToolbar: initPayload.showWindowToolbar,
   });
   globalObj.__AGY_ZH__ = engine;
   engine.start();

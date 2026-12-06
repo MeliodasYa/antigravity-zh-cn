@@ -36,7 +36,6 @@
 - **无损一键还原**：随时双击 `一键卸载还原.bat` 即可把所有快捷方式完整恢复为安装前状态。
 - **防误翻隔离保护**：自动跳过代码块（`<pre>` / `<code>` / Monaco 编辑器 / 终端）、聊天正文与输入框内容，且仅作用于反重力自身 UI 窗口，不影响内置浏览器访问的外部网页；同时保留英文模型名称、推理档位后缀（如 `Medium` / `High` / `Low`）、模型菜单状态徽章（如 `New` / `Beta` / `Preview`）以及 `Hooks`、`Token`、`Shell`、`MCP`、`Worktrees` 等常见开发术语，避免生硬直译。
 - **右下角悬浮切换按钮**：界面右下角自带极简 `中 / EN` 悬浮胶囊（可拖动、点击实时无损切换中英文、右键临时隐藏）。
-- **左上角刷新 / 重启胶囊（窗口控制区右侧）**：窗口左上角自带 Apple 风格毛玻璃微工具条，支持一键硬刷新当前窗口（重载界面与插件 MCP App 面板），以及二次确认一键重启 Antigravity（支持按住拖动微调位置、右键恢复默认位置；本地控制 API 同时暴露 `POST /api/reload-window` 与 `POST /api/restart-app`）。
 - **自定义词典热重载 + 未汉化词条扫描**：修改 `dict/custom.json` 保存即实时生效，无需重启；在控制面板可一键扫描并导出未汉化的新版本词条。
 
 ### 🚀 使用方法
@@ -124,7 +123,6 @@ node test/test.mjs
 - **One-Click Lossless Uninstall**: Run `一键卸载还原.bat` anytime to restore every shortcut to its exact original state.
 - **Smart Isolation & Protection**: Automatically skips code blocks (`<pre>` / `<code>` / Monaco editor / terminal), chat messages, and text inputs, and only targets Antigravity's own UI windows (external websites opened in the built-in browser are untouched). Preserves English model names, effort suffixes (`Medium` / `High` / `Low`), model menu status badges (`New` / `Beta` / `Preview`), and common developer terms (`Hooks`, `Token`, `Shell`, `MCP`, `Worktrees`).
 - **Floating Toggle Pill**: A minimalist draggable `中 / EN` pill at the bottom-right corner lets you switch between Simplified Chinese and English losslessly in real time (right-click to hide temporarily).
-- **Top-Left Window Refresh & Restart Toolbar**: An Apple-style frosted-glass capsule mounted to the right of the top-left window controls provides one-click hard reload (reloads the UI and MCP App panels) and two-step confirmed Antigravity restart (draggable, right-click to reset position; also exposed via `POST /api/reload-window` and `POST /api/restart-app`).
 - **Custom Dictionary Hot-Reload & Untranslated Scanner**: Edit `dict/custom.json` and save for instant live updates without restarting; use the GUI control panel to scan and export newly added untranslated UI strings.
 
 ### 🚀 Getting Started

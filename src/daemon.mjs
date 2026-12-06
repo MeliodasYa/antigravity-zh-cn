@@ -28,7 +28,6 @@ const DEFAULT_CONFIG = {
   antigravityPath: '',
   enabledByDefault: true,
   showFloatingButton: true,
-  showWindowToolbar: true,
   autoLaunchAntigravity: true,
   closeToTray: true,
   extraArgs: [],
@@ -182,16 +181,14 @@ function buildInjectionScript(dict, options) {
     dict,
     enabled: options.enabled,
     showFloatingButton: options.showFloatingButton,
-    showWindowToolbar: options.showWindowToolbar !== false,
   });
   return `window.__AGY_ZH_BOOTSTRAP__ = ${bootstrap};\n${injectorSource}`;
 }
 
 class CdpClient {
-  constructor(wsUrl, onClose, onEvent) {
+  constructor(wsUrl, onClose) {
     this.wsUrl = wsUrl;
     this.onClose = onClose;
-    this.onEvent = onEvent || null;
     this.nextId = 1;
     this.pending = new Map();
     this.ws = null;
@@ -226,8 +223,6 @@ class CdpClient {
             } else {
               res(msg.result);
             }
-          } else if (!msg.id && msg.method && this.onEvent) {
-            this.onEvent(msg.method, msg.params || {});
           }
         } catch {
           // Ignore malformed message
@@ -335,7 +330,6 @@ export class LocalizationDaemon {
     this.debugPortReachable = false;
     this.sawAppRunning = false;
     this.appGoneStreak = 0;
-    this.restartingApp = false;
     this.startedAt = Date.now();
   }
 
@@ -364,29 +358,12 @@ export class LocalizationDaemon {
   async attachTarget(target) {
     if (this.sessions.has(target.id)) return;
 
-    const client = new CdpClient(
-      target.webSocketDebuggerUrl,
-      () => {
-        if (this.sessions.has(target.id)) {
-          this.sessions.delete(target.id);
-          this.log(`窗口已断开: ${target.title || target.url}`);
-        }
-      },
-      (method, params) => {
-        if (method === 'Runtime.bindingCalled' && params?.name === '__agyZhBridge') {
-          try {
-            const payload = JSON.parse(String(params.payload || '{}'));
-            if (payload.action === 'reload') {
-              void this.reloadWindows(target.id);
-            } else if (payload.action === 'restart') {
-              void this.restartAntigravity();
-            }
-          } catch {
-            // Ignore malformed bridge payload
-          }
-        }
+    const client = new CdpClient(target.webSocketDebuggerUrl, () => {
+      if (this.sessions.has(target.id)) {
+        this.sessions.delete(target.id);
+        this.log(`窗口已断开: ${target.title || target.url}`);
       }
-    );
+    });
 
     // Reserve slot to prevent duplicate concurrent attaches
     this.sessions.set(target.id, { target, client });
@@ -395,16 +372,10 @@ export class LocalizationDaemon {
       await client.connect();
       await client.send('Page.enable');
       await client.send('Runtime.enable');
-      try {
-        await client.send('Runtime.addBinding', { name: '__agyZhBridge' });
-      } catch {
-        // Ignore if binding already registered
-      }
 
       const script = buildInjectionScript(this.dict, {
         enabled: this.enabled,
         showFloatingButton: this.config.showFloatingButton,
-        showWindowToolbar: this.config.showWindowToolbar !== false,
       });
 
       const addRes = await client.send('Page.addScriptToEvaluateOnNewDocument', {
@@ -429,7 +400,7 @@ export class LocalizationDaemon {
         this.log(`调试端口 ${this.config.debugPort} 已断开，等待反重力状态确认...`);
       }
 
-      if (this.exitWithApp && !this.restartingApp) {
+      if (this.exitWithApp) {
         const running = await isAntigravityProcessRunning();
         if (running) {
           this.sawAppRunning = true;
@@ -482,7 +453,6 @@ export class LocalizationDaemon {
     const fullScript = buildInjectionScript(this.dict, {
       enabled: this.enabled,
       showFloatingButton: this.config.showFloatingButton,
-      showWindowToolbar: this.config.showWindowToolbar !== false,
     });
 
     let updated = 0;
@@ -616,79 +586,6 @@ export class LocalizationDaemon {
     child.unref();
 
     return { ok: true, status: 'launched', message: '已启动汉化版反重力，正在等待窗口就绪...' };
-  }
-
-  async reloadWindows(targetId = null) {
-    let reloaded = 0;
-    const entries = targetId && this.sessions.has(targetId)
-      ? [[targetId, this.sessions.get(targetId)]]
-      : Array.from(this.sessions.entries());
-
-    for (const [, session] of entries) {
-      if (!session?.client) continue;
-      try {
-        await session.client.send('Page.reload', { ignoreCache: true });
-        reloaded++;
-      } catch (err) {
-        this.log(`刷新窗口失败: ${err.message}`);
-      }
-    }
-
-    this.log(`已硬刷新 ${reloaded} 个 Antigravity 窗口`);
-    return { ok: true, reloadedWindows: reloaded };
-  }
-
-  async restartAntigravity() {
-    if (this.restartingApp) {
-      return { ok: false, status: 'restarting', message: '正在重启 Antigravity，请稍候...' };
-    }
-    const exePath = findAntigravityExe(this.config.antigravityPath);
-    if (!exePath) {
-      return {
-        ok: false,
-        error: '未找到 Antigravity.exe，请在 config.json 中手动配置 antigravityPath',
-      };
-    }
-
-    this.restartingApp = true;
-    this.log('收到重启指令，正在重启 Antigravity...');
-    try {
-      for (const s of this.sessions.values()) {
-        s.client.close();
-      }
-      this.sessions.clear();
-      this.debugPortReachable = false;
-
-      await stopAntigravityProcess();
-      const deadline = Date.now() + 5000;
-      await new Promise((r) => setTimeout(r, 800));
-      while (Date.now() < deadline) {
-        const stillRunning = await isAntigravityProcessRunning();
-        if (!stillRunning) break;
-        await new Promise((r) => setTimeout(r, 300));
-      }
-
-      const args = [
-        `--remote-debugging-port=${this.config.debugPort}`,
-        ...(Array.isArray(this.config.extraArgs) ? this.config.extraArgs : []),
-        ...this.passthroughArgs,
-      ];
-
-      this.log(`正在重新启动反重力: "${exePath}" ${args.join(' ')}`);
-      const child = spawn(exePath, args, {
-        detached: true,
-        stdio: 'ignore',
-        windowsHide: false,
-      });
-      child.unref();
-
-      this.sawAppRunning = false;
-      this.appGoneStreak = 0;
-      this.startedAt = Date.now();
-      return { ok: true, status: 'restarted', message: '已重启 Antigravity，正在重新附着窗口...' };
-    } finally {
-      this.restartingApp = false;
-    }
   }
 
   watchDictionaries() {
@@ -847,20 +744,6 @@ export class LocalizationDaemon {
             const body = await readBody(req);
             const result = await this.launchAntigravity({ restart: Boolean(body.restart) });
             res.end(JSON.stringify(result));
-            return;
-          }
-
-          if (req.method === 'POST' && url.pathname === '/api/reload-window') {
-            const result = await this.reloadWindows();
-            res.end(JSON.stringify(result));
-            return;
-          }
-
-          if (req.method === 'POST' && url.pathname === '/api/restart-app') {
-            res.end(JSON.stringify({ ok: true, status: 'restarting', message: '正在重启 Antigravity...' }));
-            setTimeout(() => {
-              void this.restartAntigravity();
-            }, 80);
             return;
           }
 
